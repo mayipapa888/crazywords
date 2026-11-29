@@ -455,7 +455,7 @@ export default function DictationPage() {
   );
 
   /**
-   * 答错后的正解播报：中文释义 ×2 → 英文单词 ×2（空内容跳过该部分）。
+   * 答错后的正解播报：英文单词 ×2 → 中文释义 ×2（空内容跳过该部分）。
    * 不读例句 / 词组 / 相近词；每遍之间间隔 700ms，逐遍 await 保证不重叠。
    */
   const speakAnswer = useCallback(
@@ -469,11 +469,12 @@ export default function DictationPage() {
       const gloss = (answer.glossZh || "").trim();
       const word = (answer.word || "").trim();
       const passes: { text: string; language: string }[] = [];
-      for (let i = 0; i < ANSWER_REPEAT && gloss; i += 1) {
-        passes.push({ text: gloss, language: "zh-CN" });
-      }
+      // 先读英文发音，再读中文意思
       for (let i = 0; i < ANSWER_REPEAT && word; i += 1) {
         passes.push({ text: word, language: "en-US" });
+      }
+      for (let i = 0; i < ANSWER_REPEAT && gloss; i += 1) {
+        passes.push({ text: gloss, language: "zh-CN" });
       }
 
       for (let i = 0; i < passes.length; i += 1) {
@@ -503,7 +504,7 @@ export default function DictationPage() {
   );
 
   /**
-   * 「看提示」：展开时复用答错播报逻辑自动朗读正解（释义×2 → 单词×2），
+   * 「看提示」：展开时复用答错播报逻辑自动朗读正解（单词×2 → 释义×2），
    * 收起时立即停止朗读；切换提示前先掐断上一次播报，避免两段朗读叠加。
    */
   const toggleHint = useCallback(() => {
@@ -729,7 +730,7 @@ export default function DictationPage() {
           return;
         }
 
-        // 错误：惋惜音 + 红叉 + 正解播报（释义×2 · 单词×2），可重试本词或直接下一个
+        // 错误：惋惜音 + 红叉 + 正解播报（单词×2 · 释义×2），可重试本词或直接下一个
         playFailChime();
         setFeedback(data);
         setPhase("feedback");
@@ -1327,7 +1328,7 @@ export default function DictationPage() {
               {`${modeLabel} · 范围：${rangeLabel}`}
             </p>
             <p className="max-w-md text-xs text-[var(--muted)]">
-              {`答对自动下一词；答错可「重试本词」或「下一个」，并朗读正解（释义×${ANSWER_REPEAT} · 单词×${ANSWER_REPEAT}）。`}
+              {`答对自动下一词；答错可「重试本词」或「下一个」，并朗读正解（单词×${ANSWER_REPEAT} · 释义×${ANSWER_REPEAT}）。`}
             </p>
             <p className="max-w-md text-xs text-[var(--muted)]">
               进入页面已自动申请麦克风；未授权只在此提示，不影响进入听写。
@@ -1549,7 +1550,7 @@ export default function DictationPage() {
               <AnswerCard answer={feedback.answer} />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-[var(--muted)]">
-                  {`正解播报：释义×${ANSWER_REPEAT} · 单词×${ANSWER_REPEAT}`}
+                  {`正解播报：单词×${ANSWER_REPEAT} · 释义×${ANSWER_REPEAT}`}
                 </p>
                 <div className="flex shrink-0 items-center gap-2">
                   <button
