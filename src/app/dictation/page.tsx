@@ -314,6 +314,8 @@ export default function DictationPage() {
     index,
     total: items.length,
     phase,
+    /** 本题是否已识别到文本（决定等待态回车是「判定」还是「开始录音」） */
+    hasSpeech: Boolean(liveText.trim()),
   });
   latestRef.current = {
     sessionId,
@@ -323,6 +325,7 @@ export default function DictationPage() {
     index,
     total: items.length,
     phase,
+    hasSpeech: Boolean(liveText.trim()),
   };
 
   const clearTimers = useCallback(() => {
@@ -929,6 +932,7 @@ export default function DictationPage() {
         feedback: latestFeedback,
         busy: latestBusy,
         phase: latestPhase,
+        hasSpeech: latestHasSpeech,
       } = latestRef.current;
 
       if (!latestSessionId) {
@@ -969,7 +973,10 @@ export default function DictationPage() {
         return;
       }
 
-      // 其余等待状态：回车/空格 直接判定（语音已完成后立即出结果），→ 看提示
+      // 其余等待状态：
+      // - 尚未识别到任何文本（例如刚提示「未获得识别文本」）→ 回车/空格开始录音
+      // - 已有识别文本 → 回车/空格 直接判定
+      // - → 看提示
       if (latestBusy) return;
       if (isNextKey) {
         event.preventDefault();
@@ -977,6 +984,11 @@ export default function DictationPage() {
         return;
       }
       event.preventDefault();
+      if (!latestHasSpeech) {
+        stopAllSpeechNow();
+        manualStartRef.current();
+        return;
+      }
       void submitAttemptRef.current();
     };
     window.addEventListener("keydown", onKeyDown);
