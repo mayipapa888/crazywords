@@ -1,6 +1,7 @@
 "use client";
 
 import { withBase } from "@/lib/base-path";
+import { readJson } from "@/lib/http";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { extractLemmaFromTranscript } from "@/lib/speech/extract-lemma";
 import { extractChineseFromTranscript, segmentChinese } from "@/lib/speech/extract-meaning";
@@ -355,7 +356,7 @@ export default function DictationPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, language: lang }),
       });
-      const data = await res.json();
+      const data = await readJson(res);
       // 等待 TTS 期间用户已手动开录或切题：绝不再补播，避免录入播报声
       if (wordGen.current !== gen) return;
       if (!res.ok) {
@@ -437,10 +438,14 @@ export default function DictationPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: value, language }),
         });
-        const data = (await res.json().catch(() => ({}))) as {
+        type TtsResp = {
           audioBase64?: string;
           mimeType?: string;
+          mock?: boolean;
+          provider?: string;
+          error?: string;
         };
+        const data = await readJson<TtsResp>(res).catch((): TtsResp => ({}));
         if (cancelled()) return;
         if (res.ok && data.audioBase64) {
           await playAudioBase64(data.audioBase64, data.mimeType, answerAudioRef);
@@ -578,8 +583,8 @@ export default function DictationPage() {
           body: JSON.stringify({ source }),
         }),
       ]);
-      const me = await meRes.json();
-      const data = await sessRes.json();
+      const me = await readJson(meRes);
+      const data = await readJson(sessRes);
       if (meRes.ok) {
         setTimers({
           autoSubmitSeconds: me.autoSubmitSeconds ?? 15,
@@ -701,7 +706,7 @@ export default function DictationPage() {
             realtimeTranscript: live || spellingInput,
           }),
         });
-        const data = (await res.json()) as Feedback & { error?: string };
+        const data = await readJson(res);
         if (!res.ok) {
           setError(data.error || "提交失败");
           setPhase("wait-record");

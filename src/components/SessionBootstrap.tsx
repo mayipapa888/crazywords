@@ -1,6 +1,7 @@
 "use client";
 
 import { withBase } from "@/lib/base-path";
+import { readJson } from "@/lib/http";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 
@@ -55,7 +56,7 @@ export function SessionBootstrap({ children }: { children: React.ReactNode }) {
       try {
         const res = await fetch(withBase("/api/auth/me"), { cache: "no-store" });
         if (res.ok) {
-          const data = (await res.json()) as { user?: SessionUser | null };
+          const data = await readJson<{ user?: SessionUser | null }>(res).catch(() => ({} as { user?: SessionUser | null }));
           nextUser = data.user ?? null;
         }
       } catch {
