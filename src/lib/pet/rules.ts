@@ -28,7 +28,7 @@ export const FEED_POINTS_COST = 20;
 /** 喂食：每次获得的 EXP */
 export const FEED_EXP = 10;
 /** 喂食：每天最多次数 */
-export const FEED_DAILY_CAP = 3;
+export const FEED_DAILY_CAP = 5;
 
 /** 吃鸡战绩经验：吃鸡 */
 export const BATTLE_EXP_WIN = 60;
