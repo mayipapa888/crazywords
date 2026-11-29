@@ -8,7 +8,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { computePoints, shanghaiDayStart } from "@/lib/points";
+import { computePoints, POINTS_BASELINE } from "@/lib/points";
 import {
   DEFAULT_PET_NAME,
   EMPTY_BREAKDOWN,
@@ -151,9 +151,12 @@ async function loadTodayStats(userId: string, today: string): Promise<DailySourc
  */
 export async function loadPointsState(userId: string): Promise<PointsState> {
   const [summary, spend] = await Promise.all([
-    // 积分从「今天」重新起算：只统计上海时区今天 0 点之后的学习所得。
-    computePoints(userId, new Date(), shanghaiDayStart()),
-    prisma.pointSpend.aggregate({ where: { userId }, _sum: { amount: true } }),
+    // 收益与消耗统一从 POINTS_BASELINE（2026-11-23）起算，口径一致。
+    computePoints(userId, new Date(), POINTS_BASELINE),
+    prisma.pointSpend.aggregate({
+      where: { userId, createdAt: { gte: POINTS_BASELINE } },
+      _sum: { amount: true },
+    }),
   ]);
   const totalPoints = Math.max(0, summary.totalPoints);
   const spentPoints = Math.max(0, spend._sum.amount ?? 0);
@@ -294,7 +297,7 @@ export async function feedPet(userId: string): Promise<SettledPet & { points: Po
 
         // 事务内重算已消耗积分，避免两个并发请求都通过校验后超额消耗
         const spend = await tx.pointSpend.aggregate({
-          where: { userId },
+          where: { userId, createdAt: { gte: POINTS_BASELINE } },
           _sum: { amount: true },
         });
         const spentBefore = Math.max(0, spend._sum.amount ?? 0);

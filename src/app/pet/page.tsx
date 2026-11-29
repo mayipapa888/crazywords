@@ -863,7 +863,7 @@ export default function PetPage() {
               {pet.availablePoints}
             </span>
             <span className="text-[10px]">
-              （今日起累计 {pet.totalPoints} · 已消耗 {pet.spentPoints}）
+              （2026-11-23 起累计 {pet.totalPoints} · 已消耗 {pet.spentPoints}）
             </span>
             <span className="text-[10px] text-[var(--teal)]">
               {showPointsInfo ? "收起" : "说明"}
@@ -887,7 +887,7 @@ export default function PetPage() {
 
         {showPointsInfo && (
           <p className="mt-1.5 rounded-lg border border-[var(--line)] bg-[var(--paper)] px-2 py-1.5 text-[11px] leading-relaxed text-[var(--muted)]">
-            积分从今天 0 点起重新计算：每背一个单词 +5 + 当天打卡 +5 + 磨耳朵每 1 分钟 +1；
+            积分从 2026-11-23 起累计：每背一个单词 +5、当天打卡 +5、磨耳朵每 1 分钟 +1；之前的记录不计入。
             喂食每次消耗 {pet.feedPointsCost} 分并记入积分流水，因此「当前可用积分 =
             累计积分 − 已消耗积分」。
           </p>

@@ -76,6 +76,15 @@ export function shanghaiDayStart(now: Date = new Date()): Date {
 }
 
 /**
+ * 积分体系基准日：2026-11-23 00:00（北京时间）。
+ *
+ * 从这一天起才开始累计「可用积分」；收益与消耗都按同一基准日统计，
+ * 避免「收益按今天算、消耗按全部历史算」导致可用积分被历史消耗抵成 0。
+ */
+export const POINTS_BASELINE = new Date("2026-11-22T16:00:00.000Z");
+export const POINTS_BASELINE_LABEL = "2026-11-23";
+
+/**
  * @param since 只统计该时刻（含）之后的积分；用于「积分从某天开始重新计算」的场景。
  *              新词判定仍基于全量历史，避免把复习词误判成新词。
  */
