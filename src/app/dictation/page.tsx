@@ -317,6 +317,7 @@ export default function DictationPage() {
     phase,
     /** 本题是否已识别到文本（决定等待态回车是「判定」还是「开始录音」） */
     hasSpeech: Boolean(liveText.trim()),
+    hintOpen,
   });
   latestRef.current = {
     sessionId,
@@ -327,6 +328,7 @@ export default function DictationPage() {
     total: items.length,
     phase,
     hasSpeech: Boolean(liveText.trim()),
+    hintOpen,
   };
 
   const clearTimers = useCallback(() => {
@@ -928,7 +930,8 @@ export default function DictationPage() {
       const isConfirmKey =
         event.key === "Enter" || event.key === " " || event.key === "Spacebar";
       const isNextKey = event.key === "ArrowRight";
-      if (!isConfirmKey && !isNextKey) return;
+      const isEscKey = event.key === "Escape";
+      if (!isConfirmKey && !isNextKey && !isEscKey) return;
       if (isEditableTarget(event.target)) return;
 
       // 通过 ref 读取最新状态，避免监听闭包停留在首次渲染的旧值
@@ -939,6 +942,7 @@ export default function DictationPage() {
         busy: latestBusy,
         phase: latestPhase,
         hasSpeech: latestHasSpeech,
+        hintOpen: latestHintOpen,
       } = latestRef.current;
 
       if (!latestSessionId) {
@@ -951,6 +955,14 @@ export default function DictationPage() {
       // 会话中任何被处理的按键都先让语音静音：
       // 播报可能比 phase 状态晚结束，避免「按下后还在响」。
       stopAllSpeechNow();
+
+      // Esc：收起正解提示
+      if (isEscKey) {
+        if (!latestHintOpen) return;
+        event.preventDefault();
+        hintToggleRef.current();
+        return;
+      }
 
       // 已出反馈：→ 下一个单词，空格/回车 重试本词
       if (latestFeedback) {
@@ -980,15 +992,16 @@ export default function DictationPage() {
       }
 
       // 其余等待状态：
-      // - 尚未识别到任何文本（例如刚提示「未获得识别文本」）→ 回车/空格开始录音
-      // - 已有识别文本 → 回车/空格 直接判定
-      // - → 看提示
+      // - 尚未识别到任何文本（例如刚提示「未获得识别文本」）→ 回车 / → 看提示，空格开始录音
+      // - 已有识别文本 → 回车 / 空格 判定，→ 看提示
       if (latestBusy) return;
-      if (isNextKey) {
+      const isEnterKey = event.key === "Enter";
+      if (isNextKey || isEnterKey) {
         event.preventDefault();
         hintToggleRef.current();
         return;
       }
+      // 剩下就是空格
       event.preventDefault();
       if (!latestHasSpeech) {
         stopAllSpeechNow();
@@ -1321,6 +1334,27 @@ export default function DictationPage() {
               {settingsHint}
             </span>
           )}
+        </div>
+
+        {/* 快捷键提示：常驻在工具栏下方，避免用户猜按键 */}
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--muted)]">
+          <span className="font-medium text-[var(--ink)]">快捷键</span>
+          <span>
+            <kbd className="rounded border border-[var(--line)] bg-[var(--chip)] px-1">回车</kbd>
+            {" / "}
+            <kbd className="rounded border border-[var(--line)] bg-[var(--chip)] px-1">→</kbd>
+            {" 看提示"}
+          </span>
+          <span className="hidden sm:inline">·</span>
+          <span>
+            <kbd className="rounded border border-[var(--line)] bg-[var(--chip)] px-1">空格</kbd>
+            {" 录音 / 判定"}
+          </span>
+          <span className="hidden sm:inline">·</span>
+          <span>
+            <kbd className="rounded border border-[var(--line)] bg-[var(--chip)] px-1">Esc</kbd>
+            {" 收起提示"}
+          </span>
         </div>
       </div>
 
